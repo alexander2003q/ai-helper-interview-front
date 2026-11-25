@@ -23,7 +23,12 @@ import type {
 import type { RootStoreType } from "../../globals/root"
 import type { ILocalStore } from "../../interfaces"
 import type { ApiRequest } from "../../models/ApiRequest"
-import { MAX_TOPICS, popularTopics, topicGroups } from "./config"
+import {
+  MAX_TOPICS,
+  focusTopicsByDirection,
+  popularTopics,
+  topicGroups,
+} from "./config"
 import { getCreateQuestionnaireErrorMessage } from "./errors"
 import type { TrainingSectionKey } from "./types"
 
@@ -42,8 +47,11 @@ export class SetupPageStore implements ILocalStore {
   }
 
   topics = ["React"]
+  focusTopics: string[] = []
   topicSearch = ""
+  focusTopicSearch = ""
   isTopicListOpen = false
+  openFocusDirection: string | null = null
   vacancy = ""
   level: Level = "middle"
   responseFormat: ResponseFormat = "text"
@@ -75,8 +83,11 @@ export class SetupPageStore implements ILocalStore {
 
     makeObservable(this, {
       topics: observable,
+      focusTopics: observable,
       topicSearch: observable,
+      focusTopicSearch: observable,
       isTopicListOpen: observable,
+      openFocusDirection: observable,
       vacancy: observable,
       level: observable,
       responseFormat: observable,
@@ -88,9 +99,14 @@ export class SetupPageStore implements ILocalStore {
       trainingSummary: computed,
       visibleTopics: computed,
       filteredTopicGroups: computed,
+      focusTopicGroups: computed,
+      filteredFocusTopics: computed,
       isTopicLimitReached: computed,
       toggleTopic: actionBound,
+      toggleFocusTopic: actionBound,
+      toggleFocusList: actionBound,
       setTopicSearch: actionBound,
+      setFocusTopicSearch: actionBound,
       toggleTopicList: actionBound,
       setVacancy: actionBound,
       setLevel: actionBound,
@@ -151,6 +167,34 @@ export class SetupPageStore implements ILocalStore {
       .filter((group) => group.topics.length > 0)
   }
 
+  get focusTopicGroups() {
+    return this.topics.flatMap((direction) => {
+      const topics = focusTopicsByDirection[direction]
+      if (!topics) return []
+
+      const available = new Set(topics)
+      return [
+        {
+          direction,
+          selectedCount: this.focusTopics.filter((topic) =>
+            available.has(topic),
+          ).length,
+        },
+      ]
+    })
+  }
+
+  get filteredFocusTopics() {
+    const direction = this.openFocusDirection
+    if (!direction) return []
+
+    const topics = focusTopicsByDirection[direction] ?? []
+    const query = this.focusTopicSearch.trim().toLowerCase()
+    if (!query) return topics
+
+    return topics.filter((topic) => topic.toLowerCase().includes(query))
+  }
+
   get isTopicLimitReached() {
     return this.topics.length >= MAX_TOPICS
   }
@@ -161,7 +205,13 @@ export class SetupPageStore implements ILocalStore {
 
   toggleTopic(topic: string) {
     if (this.topics.includes(topic)) {
+      const related = new Set(focusTopicsByDirection[topic] ?? [])
       this.topics = this.topics.filter((item) => item !== topic)
+      this.focusTopics = this.focusTopics.filter((item) => !related.has(item))
+      if (this.openFocusDirection === topic) {
+        this.openFocusDirection = null
+        this.focusTopicSearch = ""
+      }
       return
     }
 
@@ -170,12 +220,46 @@ export class SetupPageStore implements ILocalStore {
     }
   }
 
+  toggleFocusTopic(topic: string) {
+    if (this.focusTopics.includes(topic)) {
+      this.focusTopics = this.focusTopics.filter((item) => item !== topic)
+      return
+    }
+
+    this.focusTopics = [...this.focusTopics, topic]
+  }
+
+  toggleFocusList(direction: string) {
+    this.isTopicListOpen = false
+    this.focusTopicSearch = ""
+    this.openFocusDirection =
+      this.openFocusDirection === direction ? null : direction
+  }
+
   setTopicSearch(search: string) {
     this.topicSearch = search
   }
 
+  setFocusTopicSearch(search: string) {
+    this.focusTopicSearch = search
+  }
+
   toggleTopicList() {
     this.isTopicListOpen = !this.isTopicListOpen
+    if (this.isTopicListOpen) {
+      this.openFocusDirection = null
+      this.focusTopicSearch = ""
+    }
+  }
+
+  private get vacancyWithFocusTopics() {
+    const vacancy = this.vacancy.trim()
+    const focus = this.focusTopics.filter(
+      (topic) => !vacancy.toLowerCase().includes(topic.toLowerCase()),
+    )
+    return [vacancy, focus.length > 0 ? `Темы: ${focus.join(", ")}` : ""]
+      .filter(Boolean)
+      .join("\n")
   }
 
   setVacancy(vacancy: string) {
@@ -221,7 +305,7 @@ export class SetupPageStore implements ILocalStore {
 
     const params: CreateQuestionnaireParamsClient = {
       topics: [...this.topics],
-      vacancy: this.vacancy,
+      vacancy: this.vacancyWithFocusTopics,
       level: this.level,
       responseFormat: this.responseFormat,
       trainingConfig: {

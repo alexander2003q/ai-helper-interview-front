@@ -54,6 +54,102 @@
     }
   }
 
+  &__focus {
+    margin-top: 18px;
+    padding: 14px;
+    border-radius: 16px;
+    background: #f4f7f0;
+  }
+
+  &__focus-title {
+    margin: 0 0 10px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  &__focus-triggers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  &__focus-trigger.button {
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid $border;
+    border-radius: 999px;
+    background: white;
+    color: #66716b;
+    font-size: 13px;
+    font-weight: 600;
+
+    svg {
+      transition: transform 160ms ease;
+
+      &.is-rotated {
+        transform: rotate(180deg);
+      }
+    }
+
+    &.is-open {
+      border-color: #b6d45a;
+      background: #f7fbe9;
+      color: $ink;
+    }
+  }
+
+  &__focus-count {
+    display: grid;
+    min-width: 18px;
+    height: 18px;
+    place-items: center;
+    margin-left: 2px;
+    border-radius: 999px;
+    background: #dff58a;
+    color: #3f5c00;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  &__focus-menu {
+    margin-top: 10px;
+    padding: 14px;
+    border: 1px solid #e3e8df;
+    border-radius: 14px;
+    background: white;
+  }
+
+  &__focus-options {
+    display: flex;
+    max-height: 148px;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 7px;
+    overflow-y: auto;
+  }
+
+  &__focus-topic.button {
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: #f3f6ef;
+    color: #5c675f;
+    font-size: 12px;
+    font-weight: 600;
+
+    &:hover {
+      border-color: #d5dece;
+    }
+
+    &.is-selected {
+      border-color: #b6d45a;
+      background: #f3fbe3;
+      color: #3f5c00;
+    }
+  }
+
   &__dropdown {
     position: absolute;
     z-index: 20;

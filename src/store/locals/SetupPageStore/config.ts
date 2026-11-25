@@ -9,6 +9,51 @@ export const popularTopics = [
   "Data Science",
 ]
 
+export const focusTopicsByDirection: Record<string, string[]> = {
+  React: [
+    "Хуки",
+    "Состояние",
+    "Списки и key",
+    "useEffect",
+    "Context",
+    "useMemo и useCallback",
+    "Рефы",
+    "Формы",
+    "Reconciliation",
+    "Suspense",
+    "Мемоизация",
+    "Серверные компоненты",
+  ],
+  Frontend: [
+    "Вёрстка",
+    "Доступность",
+    "Браузер",
+    "Производительность",
+    "Семантика",
+    "Адаптив",
+    "CSS Grid",
+    "Flexbox",
+    "Критический путь",
+    "Кэширование",
+    "События",
+    "Изображения",
+  ],
+  JavaScript: [
+    "Замыкания",
+    "Промисы",
+    "Прототипы",
+    "Event loop",
+    "this",
+    "Области видимости",
+    "Асинхронность",
+    "Массивы",
+    "Объекты",
+    "Модули",
+    "Классы",
+    "Сборщик мусора",
+  ],
+}
+
 export const topicGroups = [
   {
     title: "Разработка",

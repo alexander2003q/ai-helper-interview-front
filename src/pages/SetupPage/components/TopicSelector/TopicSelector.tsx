@@ -101,6 +101,84 @@ export const TopicSelector = observer(({ store }: TopicSelectorProps) => {
           </div>
         )}
       </div>
+
+      {store.focusTopicGroups.length > 0 && (
+        <div className="topic-selector__focus">
+          <p className="topic-selector__focus-title">Популярные темы</p>
+          <div className="topic-selector__focus-triggers">
+            {store.focusTopicGroups.map((group) => {
+              const isOpen = store.openFocusDirection === group.direction
+              return (
+                <Button
+                  variant="ghost"
+                  type="button"
+                  key={group.direction}
+                  className={clsx("topic-selector__focus-trigger", {
+                    "is-open": isOpen,
+                  })}
+                  aria-expanded={isOpen}
+                  icon={
+                    <Icon
+                      name="chevron-down"
+                      size={15}
+                      className={clsx({ "is-rotated": isOpen })}
+                    />
+                  }
+                  onClick={() => store.toggleFocusList(group.direction)}
+                >
+                  {group.direction}
+                  {group.selectedCount > 0 && (
+                    <span className="topic-selector__focus-count">
+                      {group.selectedCount}
+                    </span>
+                  )}
+                </Button>
+              )
+            })}
+          </div>
+
+          {store.openFocusDirection && (
+            <div className="topic-selector__focus-menu">
+              <label className="topic-selector__search">
+                <Icon name="search" size={17} />
+                <Input
+                  variant="bare"
+                  value={store.focusTopicSearch}
+                  onChange={(event) =>
+                    store.setFocusTopicSearch(event.target.value)
+                  }
+                  placeholder={`Найти тему в ${store.openFocusDirection}`}
+                  autoFocus
+                />
+              </label>
+              <div className="topic-selector__focus-options">
+                {store.filteredFocusTopics.map((topic) => {
+                  const selected = store.focusTopics.includes(topic)
+                  return (
+                    <Button
+                      variant="ghost"
+                      type="button"
+                      key={topic}
+                      className={clsx("topic-selector__focus-topic", {
+                        "is-selected": selected,
+                      })}
+                      aria-pressed={selected}
+                      onClick={() => store.toggleFocusTopic(topic)}
+                    >
+                      {topic}
+                    </Button>
+                  )
+                })}
+                {store.filteredFocusTopics.length === 0 && (
+                  <span className="topic-selector__empty">
+                    Ничего не найдено
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </fieldset>
   )
 })
