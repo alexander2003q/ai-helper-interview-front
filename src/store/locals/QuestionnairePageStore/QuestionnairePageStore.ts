@@ -1,7 +1,21 @@
-import { actionBound, computed, makeObservable, observable } from "mobx"
-import type { CodeTaskClient } from "../../../entities/questionnaire"
+import {
+  actionBound,
+  computed,
+  makeObservable,
+  observable,
+  runInAction,
+} from "mobx"
+import { API_URL } from "../../../config/api/apiUrl"
+import { ENDPOINTS } from "../../../config/api"
+import type {
+  CodeAttemptServer,
+  CodeSolutionClient,
+  CodeTaskClient,
+  CodeTestResultClient,
+} from "../../../entities/questionnaire"
 import type { RootStoreType } from "../../globals/root"
 import type { ILocalStore } from "../../interfaces"
+import type { ApiRequest } from "../../models/ApiRequest"
 
 export type CodeTestState = "idle" | "failed" | "success"
 
@@ -11,6 +25,9 @@ type QuestionnairePageStoreOptions = {
 
 export class QuestionnairePageStore implements ILocalStore {
   private readonly _rootStore: QuestionnairePageStoreOptions["rootStore"]
+  private readonly _requests: {
+    check: ApiRequest<CodeAttemptServer, { code: string }>
+  }
 
   taskIndex = 0
   selectedAnswerId: string | null = null
@@ -18,11 +35,23 @@ export class QuestionnairePageStore implements ILocalStore {
   isConditionsOpen = false
   code = ""
   codeAttempt = 1
+  attemptsLeft: number | null = null
   revealedCodeHints = 0
   codeTestState: CodeTestState = "idle"
+  codeResults: CodeTestResultClient[] = []
+  revealedSolution: CodeSolutionClient | null = null
+  codeCheckError: string | null = null
 
   constructor({ rootStore }: QuestionnairePageStoreOptions) {
     this._rootStore = rootStore
+    this._requests = {
+      check: this._rootStore.apiStore.createExtendedRequest<
+        CodeAttemptServer,
+        { code: string }
+      >({
+        ...ENDPOINTS.questionnaires.create,
+      }),
+    }
     this.resetTaskState()
 
     makeObservable(this, {
@@ -32,8 +61,12 @@ export class QuestionnairePageStore implements ILocalStore {
       isConditionsOpen: observable,
       code: observable,
       codeAttempt: observable,
+      attemptsLeft: observable,
       revealedCodeHints: observable,
       codeTestState: observable,
+      codeResults: observable,
+      revealedSolution: observable,
+      codeCheckError: observable,
       questionnaire: computed,
       currentTask: computed,
       currentQuestion: computed,
@@ -44,6 +77,7 @@ export class QuestionnairePageStore implements ILocalStore {
       hintsPerTask: computed,
       codeHintsLeft: computed,
       maxAttempts: computed,
+      isChecking: computed,
       attemptsEnded: computed,
       isLastTask: computed,
       selectAnswer: actionBound,
@@ -115,10 +149,12 @@ export class QuestionnairePageStore implements ILocalStore {
     )
   }
 
+  get isChecking() {
+    return this._requests.check.isLoading
+  }
+
   get attemptsEnded() {
-    return (
-      this.codeTestState === "failed" && this.codeAttempt >= this.maxAttempts
-    )
+    return this.codeTestState === "failed" && this.attemptsLeft === 0
   }
 
   get isLastTask() {
@@ -146,9 +182,16 @@ export class QuestionnairePageStore implements ILocalStore {
   }
 
   setCode(code: string) {
-    if (this.codeTestState === "success" || this.attemptsEnded) return
+    if (
+      this.codeTestState === "success" ||
+      this.attemptsEnded ||
+      this.isChecking
+    )
+      return
     this.code = code
     this.codeTestState = "idle"
+    this.codeResults = []
+    this.codeCheckError = null
   }
 
   showCodeHint() {
@@ -159,20 +202,46 @@ export class QuestionnairePageStore implements ILocalStore {
     this.revealedCodeHints += 1
   }
 
-  runCodeTests() {
-    if (this.codeTestState === "success" || this.attemptsEnded) return
+  async runCodeTests() {
+    if (
+      this.codeTestState === "success" ||
+      this.attemptsEnded ||
+      this.isChecking
+    )
+      return
 
-    const normalized = this.code.replace(/\s/g, "")
-    const isSuccessful =
-      normalized.includes("newSet(") || normalized.includes(".filter(")
+    const task = this.currentCodeTask
+    const questionnaire = this.questionnaire
+    if (!task || !questionnaire) return
 
-    if (isSuccessful) {
-      this.codeTestState = "success"
+    this.codeCheckError = null
+    const response = await this._requests.check.call({
+      url: `${API_URL}/api/v1/questionnaires/${questionnaire.id}/tasks/${task.id}/attempts`,
+      data: { code: this.code },
+    })
+    if (response.isCancelled) return
+
+    if (response.isError) {
+      runInAction(() => {
+        this.codeCheckError =
+          response.error.status === 409
+            ? "Попытки для этой задачи закончились."
+            : "Не удалось запустить тесты. Попробуйте ещё раз."
+      })
       return
     }
 
-    this.codeTestState = "failed"
-    if (this.codeAttempt < this.maxAttempts) this.codeAttempt += 1
+    const attempt = response.data
+    runInAction(() => {
+      this.codeResults = attempt.results.map((result) => ({ ...result }))
+      this.attemptsLeft = attempt.attemptsLeft
+      this.codeTestState = attempt.passed ? "success" : "failed"
+      this.codeAttempt =
+        attempt.passed || attempt.attemptsLeft === 0
+          ? attempt.attempt
+          : attempt.attempt + 1
+      this.revealedSolution = attempt.solution ? { ...attempt.solution } : null
+    })
   }
 
   private resetTaskState() {
@@ -180,12 +249,16 @@ export class QuestionnairePageStore implements ILocalStore {
     this.isChecked = false
     this.isConditionsOpen = false
     this.codeAttempt = 1
+    this.attemptsLeft = null
     this.revealedCodeHints = 0
     this.codeTestState = "idle"
+    this.codeResults = []
+    this.revealedSolution = null
+    this.codeCheckError = null
     this.code = this.currentCodeTask?.starterCode ?? ""
   }
 
   destroy() {
-    return
+    this._requests.check.destroy()
   }
 }

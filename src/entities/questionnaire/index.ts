@@ -1,7 +1,9 @@
 export type {
   AnswerOptionClient,
   CodeTaskClient,
+  CodeSolutionClient,
   CodeTaskExampleClient,
+  CodeTestResultClient,
   CodeTaskLanguageClient,
   CodeTaskTestClient,
   CreateQuestionnaireParamsClient,
@@ -20,7 +22,9 @@ export {
 export type {
   AnswerOptionServer,
   CodeTaskLanguageServer,
+  CodeAttemptServer,
   CodeTaskServer,
+  CodeTestResultServer,
   CreateQuestionnaireRequestServer,
   FocusTopicGroupServer,
   LegacyQuestionServer,

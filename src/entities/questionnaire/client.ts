@@ -69,10 +69,22 @@ export type CodeTaskClient = {
   examples: CodeTaskExampleClient[]
   tests: CodeTaskTestClient[]
   hints: string[]
-  solution: {
+  solution?: {
     code: string
     explanation: string
   }
+}
+
+export type CodeTestResultClient = {
+  id: string
+  title: string
+  passed: boolean
+  message?: string
+}
+
+export type CodeSolutionClient = {
+  code: string
+  explanation: string
 }
 
 export type TrainingTaskClient = QuestionClient | CodeTaskClient

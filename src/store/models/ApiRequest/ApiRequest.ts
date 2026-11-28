@@ -158,7 +158,7 @@ export class ApiRequest<
 
       const hasBody = params.data !== undefined
       const response = await fetch(
-        createRequestUrl(this._config.url, params.params),
+        createRequestUrl(params.url ?? this._config.url, params.params),
         {
           method: this._config.method,
           headers: {

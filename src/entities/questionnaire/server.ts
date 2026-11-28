@@ -67,7 +67,25 @@ export type CodeTaskServer = {
     title: string
   }>
   hints: string[]
-  solution: {
+  solution?: {
+    code: string
+    explanation: string
+  }
+}
+
+export type CodeTestResultServer = {
+  id: string
+  title: string
+  passed: boolean
+  message?: string
+}
+
+export type CodeAttemptServer = {
+  passed: boolean
+  attempt: number
+  attemptsLeft: number
+  results: CodeTestResultServer[]
+  solution?: {
     code: string
     explanation: string
   }

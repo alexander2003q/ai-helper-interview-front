@@ -245,23 +245,42 @@
       gap: 9px;
       color: rgb(255 255 255 / 59%);
       font-size: 11px;
-
-      > span {
-        display: grid;
-        width: 19px;
-        height: 19px;
-        flex: 0 0 auto;
-        place-items: center;
-        border-radius: 50%;
-        background: $lime;
-        color: $ink;
-        font-weight: 700;
-
-        &.is-failed {
-          background: #ff9d8a;
-        }
-      }
     }
+  }
+
+  &__test-mark {
+    display: grid;
+    width: 19px;
+    height: 19px;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 50%;
+    background: $lime;
+    color: $ink;
+    font-weight: 700;
+
+    &.is-failed {
+      background: #ff9d8a;
+    }
+  }
+
+  &__test-copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+
+    small {
+      color: #ffc29a;
+      font-size: 10px;
+      line-height: 1.35;
+    }
+  }
+
+  &__run-error {
+    margin-top: 14px;
+    color: #ffc29a;
+    font-size: 13px;
   }
 
   &__solution {

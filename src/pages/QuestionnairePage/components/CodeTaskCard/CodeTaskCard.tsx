@@ -23,7 +23,7 @@ export const CodeTaskCard = observer(function CodeTaskCard({
   onNext,
 }: CodeTaskCardProps) {
   const isFinished = store.codeTestState === "success" || store.attemptsEnded
-  const passedOnFailure = Math.ceil(task.tests.length / 2)
+  const passedCount = store.codeResults.filter((result) => result.passed).length
 
   return (
     <section className="code-task" aria-labelledby="current-code-task">
@@ -127,23 +127,31 @@ export const CodeTaskCard = observer(function CodeTaskCard({
                       : "Есть ошибки — попробуйте ещё"}
                 </strong>
                 <span>
-                  {store.codeTestState === "success"
-                    ? task.tests.length
-                    : passedOnFailure}
-                  /{task.tests.length}
+                  {passedCount}/{task.tests.length}
                 </span>
               </div>
               <div className="code-task__test-list">
-                {task.tests.map((test, index) => {
-                  const passed =
-                    store.codeTestState === "success" || index < passedOnFailure
+                {task.tests.map((test) => {
+                  const result = store.codeResults.find(
+                    (item) => item.id === test.id,
+                  )
+                  const passed = result?.passed ?? false
 
                   return (
                     <div key={test.id}>
-                      <span className={clsx({ "is-failed": !passed })}>
+                      <span
+                        className={clsx("code-task__test-mark", {
+                          "is-failed": !passed,
+                        })}
+                      >
                         {passed ? <Icon name="check" size={11} /> : "×"}
                       </span>
-                      {test.title}
+                      <span className="code-task__test-copy">
+                        {test.title}
+                        {!passed && result?.message && (
+                          <small>{result.message}</small>
+                        )}
+                      </span>
                     </div>
                   )
                 })}
@@ -151,25 +159,36 @@ export const CodeTaskCard = observer(function CodeTaskCard({
             </div>
           )}
 
-          {store.attemptsEnded && (
+          {store.revealedSolution && (
             <div className="code-task__solution">
               <strong>Правильное решение</strong>
-              <code>{task.solution.code}</code>
-              <p>{task.solution.explanation}</p>
+              <code>{store.revealedSolution.code}</code>
+              <p>{store.revealedSolution.explanation}</p>
             </div>
+          )}
+
+          {store.codeCheckError && (
+            <p className="code-task__run-error" role="alert">
+              {store.codeCheckError}
+            </p>
           )}
 
           <Button
             type="button"
             className="code-task__action"
-            startIcon={!isFinished && <Icon name="play" size={16} />}
+            startIcon={
+              !isFinished && !store.isChecking && <Icon name="play" size={16} />
+            }
+            disabled={store.isChecking}
             onClick={isFinished ? onNext : store.runCodeTests}
           >
-            {isFinished
-              ? isLast
-                ? "Завершить тренировку"
-                : "Следующее задание"
-              : "Запустить тесты"}
+            {store.isChecking
+              ? "Запускаем тесты..."
+              : isFinished
+                ? isLast
+                  ? "Завершить тренировку"
+                  : "Следующее задание"
+                : "Запустить тесты"}
           </Button>
         </div>
       </div>

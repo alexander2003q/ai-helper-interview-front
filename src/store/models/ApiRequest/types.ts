@@ -5,6 +5,7 @@ export type ApiQueryValue =
 
 export type ApiCallParams<RequestData> = {
   data?: RequestData
+  url?: string
   params?: Record<string, ApiQueryValue>
   headers?: Record<string, string>
 }

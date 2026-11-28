@@ -48,7 +48,14 @@ const normalizeCodeTask = (task: CodeTaskServer): CodeTaskClient => ({
   examples: task.examples.map((example) => ({ ...example })),
   tests: task.tests.map((test) => ({ ...test })),
   hints: [...task.hints],
-  solution: { ...task.solution },
+  ...(task.solution
+    ? {
+        solution: {
+          code: task.solution.code,
+          explanation: task.solution.explanation,
+        },
+      }
+    : {}),
 })
 
 const normalizeTask = (task: TrainingTaskServer): TrainingTaskClient =>
