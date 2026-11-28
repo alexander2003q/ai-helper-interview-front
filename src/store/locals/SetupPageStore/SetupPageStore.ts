@@ -252,14 +252,14 @@ export class SetupPageStore implements ILocalStore {
     }
   }
 
-  private get vacancyWithFocusTopics() {
-    const vacancy = this.vacancy.trim()
-    const focus = this.focusTopics.filter(
-      (topic) => !vacancy.toLowerCase().includes(topic.toLowerCase()),
-    )
-    return [vacancy, focus.length > 0 ? `Темы: ${focus.join(", ")}` : ""]
-      .filter(Boolean)
-      .join("\n")
+  private get selectedFocusTopics() {
+    return this.topics.flatMap((direction) => {
+      const available = new Set(focusTopicsByDirection[direction] ?? [])
+      const topics = this.focusTopics.filter((topic) => available.has(topic))
+      if (topics.length === 0) return []
+
+      return [{ direction, topics: [...topics] }]
+    })
   }
 
   setVacancy(vacancy: string) {
@@ -305,7 +305,8 @@ export class SetupPageStore implements ILocalStore {
 
     const params: CreateQuestionnaireParamsClient = {
       topics: [...this.topics],
-      vacancy: this.vacancyWithFocusTopics,
+      focusTopics: this.selectedFocusTopics,
+      vacancy: this.vacancy.trim(),
       level: this.level,
       responseFormat: this.responseFormat,
       trainingConfig: {

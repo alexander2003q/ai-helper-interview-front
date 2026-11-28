@@ -81,6 +81,12 @@ export const normalizeCreateQuestionnaireRequest = (
   params: CreateQuestionnaireParamsClient,
 ): CreateQuestionnaireRequestServer => ({
   topics: [...params.topics],
+  focusTopics: params.focusTopics
+    .map((group) => ({
+      direction: group.direction.trim(),
+      topics: group.topics.map((topic) => topic.trim()).filter(Boolean),
+    }))
+    .filter((group) => group.direction && group.topics.length > 0),
   vacancy: params.vacancy.trim(),
   level: params.level,
   responseFormat: params.responseFormat,

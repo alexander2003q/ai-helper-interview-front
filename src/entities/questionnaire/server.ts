@@ -15,8 +15,14 @@ export type TrainingConfigServer = {
   attemptsPerTask: number
 }
 
+export type FocusTopicGroupServer = {
+  direction: string
+  topics: string[]
+}
+
 export type CreateQuestionnaireRequestServer = {
   topics: string[]
+  focusTopics: FocusTopicGroupServer[]
   vacancy: string
   level: Level
   responseFormat: ResponseFormat

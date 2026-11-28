@@ -15,8 +15,14 @@ export type TrainingConfigClient = {
   attemptsPerTask: number
 }
 
+export type FocusTopicGroupClient = {
+  direction: string
+  topics: string[]
+}
+
 export type CreateQuestionnaireParamsClient = {
   topics: string[]
+  focusTopics: FocusTopicGroupClient[]
   vacancy: string
   level: Level
   responseFormat: ResponseFormat
